@@ -3,3 +3,58 @@ pandas
 numpy
 matplotlib
 fpdf2
+from fpdf import FPDF
+
+# ฟังก์ชันสำหรับสร้างไฟล์ PDF (ใช้ภาษาอังกฤษเพื่อป้องกันปัญหาฟอนต์ภาษาไทยสี่เหลี่ยมใน fpdf เริ่มต้น)
+def create_pdf_report(details_data, di, target_depth, is_pass):
+    pdf = FPDF()
+    pdf.add_page()
+    
+    # หัวข้อรายงาน
+    pdf.set_font("helvetica", "B", 16)
+    pdf.cell(0, 10, "Dynamic Compaction Calculation Report", 0, 1, "C")
+    
+    pdf.set_font("helvetica", "", 10)
+    pdf.cell(0, 8, f"Date: {datetime.date.today()}", 0, 1, "R")
+    pdf.ln(5)
+    
+    # ผลการประเมินภาพรวม
+    pdf.set_font("helvetica", "B", 12)
+    status_str = "PASSED (Pass criteria)" if is_pass else "FAILED (Fail criteria)"
+    pdf.cell(0, 10, f"Overall Status: {status_str}", 0, 1)
+    pdf.cell(0, 8, f"Achieved Depth: {di:.2f} m (Target: {target_depth} m)", 0, 1)
+    pdf.ln(5)
+    
+    # หัวตาราง
+    pdf.set_font("helvetica", "B", 10)
+    pdf.cell(95, 8, "Step / Description", 1)
+    pdf.cell(65, 8, "Calculated Value", 1)
+    pdf.ln()
+    
+    # รายละเอียดในตาราง
+    pdf.set_font("helvetica", "", 9)
+    for item in details_data:
+        # แปลงข้อความหัวข้อให้เป็นอังกฤษเพื่อความสมบูรณ์ในการแสดงผล PDF
+        step_text = str(item["ขั้นตอน"])
+        val_text = str(item["ค่าคำนวณ"])
+        pdf.cell(95, 8, step_text, 1)
+        pdf.cell(65, 8, val_text, 1)
+        pdf.ln()
+        
+    return pdf.output()
+
+# ส่วนแสดงผลใน Tab 3 สำหรับดาวน์โหลด PDF
+with tab3:
+    st.subheader("ดาวน์โหลดรายงานในรูปแบบ PDF")
+    st.write("กดปุ่มด้านล่างเพื่อสร้างไฟล์รายงานวิศวกรรมฉบับเต็มเป็น PDF")
+    
+    # แปลงข้อมูลรายละเอียดให้อยู่ในรูปแบบที่พร้อมสร้าง PDF
+    pdf_bytes = create_pdf_report(details, di, target_depth, is_depth_pass)
+    
+    st.download_button(
+        label="📄 ดาวน์โหลดรายงานสรุป (PDF File)",
+        data=pdf_bytes,
+        file_name=f"Dynamic_Compaction_Report_{datetime.date.today()}.pdf",
+        mime="application/pdf",
+        use_container_width=True
+    )
